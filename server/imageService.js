@@ -10,9 +10,14 @@ const { URL } = require('url');
  * 调用豆包图片生成API
  */
 async function generateVisualization(prompt, options = {}) {
-    // 使用环境变量或默认的API Key
-    const apiKey = process.env.DOUBAO_API_KEY || '050bd037-12a5-4933-8f70-cf49d9484850';
-    
+    const apiKey = process.env.DOUBAO_API_KEY?.trim();
+    if (!apiKey || /^your_/i.test(apiKey)) {
+        return {
+            success: false,
+            error: '未配置 DOUBAO_API_KEY，图表生成已禁用。'
+        };
+    }
+
     const requestBody = {
         model: options.model || "doubao-seedream-4-0-250828",
         prompt: prompt,

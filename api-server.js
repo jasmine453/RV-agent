@@ -34,7 +34,14 @@ const PORT = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
-app.use(express.static('.'));
+// Publish only the browser entry points and artwork. Uploads use the download route.
+app.use('/assets', express.static(path.join(__dirname, 'assets')));
+for (const file of [
+    'index.html', 'creditor.html', 'manager.html', 'feasibility-report.html',
+    'pre-restructure.html', 'style.css', 'main.js', 'utils.js', 'knowledge-tips.js'
+]) {
+    app.get('/' + file, (_req, res) => res.sendFile(path.join(__dirname, file)));
+}
 
 // 过滤 PDF.js 的 TrueType 字体警告
 const originalWarn = console.warn;
@@ -55,14 +62,15 @@ app.use((req, res, next) => {
 });
 
 // 配置AI客户端
-const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY;
+const configuredKey = process.env.DEEPSEEK_API_KEY?.trim();
+const DEEPSEEK_API_KEY = configuredKey && !/^your_/i.test(configuredKey) ? configuredKey : null;
 if (!DEEPSEEK_API_KEY) {
     console.error('❌ 错误: DEEPSEEK_API_KEY 未设置');
     console.error('请按照以下步骤配置：');
     console.error('1. 在项目根目录创建 .env 文件');
     console.error('2. 添加配置：DEEPSEEK_API_KEY=你的API密钥');
     console.error('3. 重启服务器');
-    console.error('详细说明请查看 配置说明.md 文件');
+    console.error('详细说明请查看 README.md 文件');
 }
 
 const deepseekClient = DEEPSEEK_API_KEY ? createAIClient(DEEPSEEK_API_KEY) : null;
